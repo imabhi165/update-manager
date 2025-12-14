@@ -1,0 +1,21 @@
+version: '3.8'
+services:
+  repo-server:
+    build:
+      context: ./apt-repo-server
+      dockerfile: Dockerfile
+    image: apt-repo-server:latest
+    container_name: repo-server
+    ports:
+      - "8080:80"
+    restart: always
+
+  client-tester:
+    build:
+      context: ./client-test
+      dockerfile: Dockerfile
+    image: client-tester:latest
+    container_name: client-tester
+    depends_on:
+      - repo-server
+    command: ["/usr/local/bin/update-test.sh"]

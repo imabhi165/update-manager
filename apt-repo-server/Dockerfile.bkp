@@ -1,0 +1,40 @@
+FROM debian:stable-slim
+
+# Install tools: dpkg-dev (for index generation) and nginx (for serving)
+RUN apt-get update && \
+    apt-get install -y dpkg-dev nginx && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# Set the working directory to the web root
+WORKDIR /var/www/html
+
+# Copy repository structure and files
+COPY dists dists
+COPY pool pool
+
+# --- Indexing Steps ---
+# Distribution: testing | Component: main | Architecture: all
+
+# 1. Generate the Packages file for pool/main
+# This scans the packages and saves the uncompressed index file.
+RUN mkdir -p dists/testing/main/binary-all && \
+    dpkg-scanpackages pool/main /dev/null > dists/testing/main/binary-all/Packages
+
+# 2. Compress the Packages file (mandatory for APT)
+RUN gzip -9 < dists/testing/main/binary-all/Packages > dists/testing/main/binary-all/Packages.gz
+
+# 3. Create the mandatory Release file (tells APT what's in the dist)
+RUN echo "Origin: Local Update Manager" > dists/testing/Release && \
+    echo "Label: testing" >> dists/testing/Release && \
+    echo "Suite: testing" >> dists/testing/Release && \
+    echo "Components: main" >> dists/testing/Release && \
+    echo "Architectures: all" >> dists/testing/Release && \
+    echo "Date: $(date -R)" >> dists/testing/Release
+
+# Nginx Configuration
+RUN rm /etc/nginx/sites-enabled/default
+COPY nginx.conf /etc/nginx/sites-enabled/default
+
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
