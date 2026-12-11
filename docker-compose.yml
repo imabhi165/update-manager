@@ -1,4 +1,3 @@
-version: '3.8'
 services:
   repo-server:
     build:
@@ -9,10 +8,14 @@ services:
     ports:
       - "8080:80"
     restart: always
-    
-    # 🌟 CRITICAL: Docker Volumes for Live Updates
     volumes:
-      # Maps host's apt-repo-server/pool to container's /var/www/html/pool
       - ./apt-repo-server/pool:/var/www/html/pool
-      # Maps host's apt-repo-server/dists to container's /var/www/html/dists
       - ./apt-repo-server/dists:/var/www/html/dists
+
+  client-tester:
+    build:
+      context: ./client-test
+      dockerfile: Dockerfile
+    image: apt-client-tester:latest
+    depends_on:
+      - repo-server
